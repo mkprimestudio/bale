@@ -1,0 +1,40 @@
+plugins { id 'java' }
+
+repositories {
+    mavenCentral()
+    maven { url 'https://dl.google.com/dl/android/maven2' }
+}
+
+def androidJar = System.getenv('ANDROID_JAR') ?: "${System.getProperty('user.home')}/toolchain/android-sdk/platforms/android-34/android.jar"
+
+sourceSets {
+    main {
+        java { srcDirs = ['../src'] }
+    }
+    test {
+        java { srcDirs = ['src/test/java'] }
+    }
+}
+
+dependencies {
+    compileOnly files(androidJar)
+    testImplementation files(androidJar)
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation files('libs/androidx-monitor.jar')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnit()
+    systemProperty 'robolectric.graphicsMode', 'NATIVE'
+    systemProperty 'robolectric.logging', 'stdout'
+    maxHeapSize = '640m'
+    testLogging {
+        events 'passed', 'failed', 'skipped', 'standardOut', 'standardError'
+        exceptionFormat 'full'
+    }
+}

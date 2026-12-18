@@ -1,0 +1,12 @@
+# build output
+build/
+out/
+uitest/build/
+.gradle/
+
+# never commit signing material
+*.jks
+*.keystore
+keys/
+*.pass
+*.apk
