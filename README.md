@@ -1,85 +1,67 @@
 # Bale
 
-**Zip files on your phone, or unpack one — without handing them to a website.**
+Zip files together, or open an archive and see what is inside before you extract it. Everything happens on the phone: the app has no `INTERNET` permission and nothing is uploaded.
 
-![Bale](screenshot.png)
+**[العربية ↓](#العربية)**
 
-Bale bundles files you pick into a `.zip`, and unpacks an existing `.zip` into a folder you pick. Everything happens on the device: no upload, no account, no `INTERNET` permission.
-
-## Who it is for
-
-- You need to send a folder of photos or documents as one file, from the phone.
-- Someone sent you a `.zip` and the phone's file manager cannot open it.
-- You do not want client files, invoices or family photos passing through a "free online zip tool".
-
-## Install
-
-1. Download `bale-1.0.0.apk` from the [Releases page](../../releases).
-2. Open it on the phone and allow installing from that source when Android asks.
-3. Install and open.
-
-Requires Android 7.0 (API 24) or newer. Signed APK, so later versions install over this one.
+![Bale unzip screen](docs/screenshot-1.png)
 
 ## What it does
 
-**Create a ZIP**
-- Pick one or many files with the system picker (multi-select supported).
-- Bale deflates them into one archive and asks where to save it (`archive.zip` by default).
-- Names inside the archive are sanitised: absolute paths, drive letters and `..` are stripped, and duplicate names get `-2`, `-3` suffixes instead of overwriting.
+- **Zip:** pick any number of files, name the archive, and write a deflated ZIP.
+- **Unzip:** pick a `.zip`, see every entry with its real size (read from the central directory, not from the stream headers), then extract into a folder you choose.
+- Keeps the zip-slip guard: absolute paths, drive letters and `..` are stripped before anything is written, so an archive can never write outside the folder you picked.
+- Duplicate names inside an archive get `-2`, `-3` suffixes instead of overwriting each other.
+- No `INTERNET` permission, no account, no analytics.
 
-**Extract a ZIP**
-- Pick a `.zip`, and Bale lists every entry with its real uncompressed size (read from the central directory, not guessed).
-- Pick a destination folder and Bale writes the files there, recreating the folder structure inside the archive.
-- The same zip-slip guard applies: an entry named `../../etc/passwd` is written as `etc/passwd` inside the folder you chose, never outside it.
+## Install
 
-**Limits, on purpose:** input up to 80 MB (files are held in memory), extraction stops at 200 MB so a zip bomb cannot fill the phone. ZIP64 archives (over 4 GB) are not supported.
+1. Download `bale-1.1.0.apk` from the [latest release](https://github.com/mkprimestudio/bale/releases/latest).
+2. Open it on the phone (Android 7.0 / API 24 or newer) and allow installing from this source when Android asks.
+3. Pick files to zip, or a ZIP to open.
 
-## Privacy
+The APK is signed with the MK Prime Studio release key, so it installs over the previous version.
 
-- No `INTERNET` permission in the manifest.
-- No analytics, no crash reporting, no third-party libraries.
-- `android:allowBackup="false"`.
-- Files are read through the system picker and written only where you point.
-
-## Not in 1.0.0 (honestly)
-
-- No password/encryption: archives are plain ZIP.
-- No ZIP64 (4 GB+) and no split archives.
-- No preview of images inside the archive, no selective extraction (it extracts everything).
-- No progress bar for very large archives — the screen shows the result when it is done.
-
-## Build it yourself
-
-Requirements: JDK 17, Android SDK with `build-tools;34.0.0` and `platforms;android-34`.
+## Build from source
 
 ```bash
-./build.sh                                                                 # unsigned
-KS=/path/to/key.jks ALIAS=alias KS_PASS_FILE=/path/to/password ./build.sh  # signed
+git clone https://github.com/mkprimestudio/bale.git
+cd bale
+gradle assembleDebug   # Gradle 8.7 + JDK 17
 ```
 
-No Gradle, no AndroidX, no dependency downloads: `aapt2` → `javac` → `d8` → `zipalign` → `apksigner`.
+Kotlin + Jetpack Compose (Material 3). The ZIP work is plain Java in `app/src/main/java/app/bale/ZipKit.java`, covered by JVM tests (`gradle test`).
 
-### Tests
+## Changelog
 
-The archive logic is plain Java (`src/app/bale/ZipKit.java`), tested on a desktop JVM — 20 checks covering round trips, stored vs deflated, nested folders, empty files, duplicate names, unicode names, zip-slip and path normalisation, mismatched inputs, garbage input and size formatting:
-
-```bash
-javac -d out src/app/bale/ZipKit.java tests/ZipKitTest.java
-java -cp out ZipKitTest
-```
-
-The screen is tested with Robolectric, which starts the real activity and renders it with Android's graphics stack:
-
-```bash
-cd uitest && gradle test
-```
-
-## What was and was not tested
-
-- **Tested:** 20 JVM checks on archive creation, listing and extraction; Robolectric starts the activity and renders the screen (the screenshot above is that render).
-- **Checked statically:** manifest (`app.bale`, versionCode 1, minSdk 24, targetSdk 34, no permissions), launcher activity, signature (v2 + v3 via `apksigner verify`).
-- **Not tested:** picking real files and writing into a real folder on a physical device — the build machine has no emulator. Storage-access-framework behaviour varies by file provider, so this is the first thing to try on a phone.
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT © Mohamed Kamal
+
+---
+
+## العربية
+
+# Bale — ضغط وفك ملفات ZIP
+
+اضغط ملفات في أرشيف، أو افتح أرشيف وشوف اللي جواه قبل ما تفكّه. كل حاجة بتحصل على الموبايل: التطبيق مالوش صلاحية `INTERNET` ومفيش أي رفع.
+
+**المميزات**
+
+- **ضغط:** اختار أي عدد من الملفات، سمّي الأرشيف، وBale يكتب ZIP مضغوط.
+- **فك:** اختار ملف `.zip`، شوف كل عنصر بحجمه الحقيقي (من الـcentral directory مش من الهيدر)، وبعدين فكّه في فولدر تختاره.
+- حماية من zip-slip: المسارات المطلقة وحروف الدريڤ و`..` بتتشال قبل أي كتابة، فالأرشيف مستحيل يكتب بره الفولدر اللي اخترته.
+- الأسماء المكررة جوه الأرشيف بتاخد لاحقة `-2` و`-3` بدل ما تدوس على بعض.
+- مفيش صلاحية إنترنت، ولا حساب، ولا تحليلات.
+
+**التثبيت**
+
+1. نزّل `bale-1.1.0.apk` من [آخر إصدار](https://github.com/mkprimestudio/bale/releases/latest).
+2. افتحه على أندرويد 7.0 (API 24) أو أحدث، واسمح بالتثبيت من المصدر.
+3. اختار ملفات تضغطها، أو ZIP تفتحه.
+
+**البناء من المصدر:** `gradle assembleDebug` (Gradle 8.7 + JDK 17). شغل الـZIP في `ZipKit.java` ومغطى باختبارات.
+
+**الترخيص:** MIT © محمد كمال
